@@ -29,7 +29,7 @@ python3 "$DIR/ask.py" translate osoto-gari
 echo ""
 python3 "$DIR/ask.py" from closed-guard
 
-run_q "1. Seeded Vault Counts (161 nodes across 10 labels)" \
+run_q "1. Vault counts (2,254 nodes across 12 labels)" \
   "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label"
 
 run_q "2. The Pitch: Jab -> ... -> Rear Naked Choke" \

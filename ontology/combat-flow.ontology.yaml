@@ -31,6 +31,7 @@ nodes:
       title: { type: STRING, must_exist: true }
       control: { type: STRING }
       fundamental: { type: BOOLEAN }
+      mapped: { type: BOOLEAN }
       rank: { type: INTEGER }
       aka: { type: STRING }
   movement:

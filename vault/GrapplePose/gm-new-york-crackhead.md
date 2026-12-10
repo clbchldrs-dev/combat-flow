@@ -2,10 +2,11 @@
 type: GrapplePose
 title: "new york crackhead"
 key: gm-new-york-crackhead
-family: full_guard
+family: rubber_guard
 tags: "bottom_supine top_kneeling rubber_guard full_guard top_posture_broken"
 source: grapplemap
 ALIGNS_WITH:
+  - "[[Position/rubber-guard]]"
   - "[[Position/closed-guard]]"
 ---
 

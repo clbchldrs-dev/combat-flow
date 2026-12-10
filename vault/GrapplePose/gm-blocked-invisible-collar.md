@@ -2,10 +2,11 @@
 type: GrapplePose
 title: "blocked invisible collar"
 key: gm-blocked-invisible-collar
-family: full_guard
+family: rubber_guard
 tags: "rubber_guard full_guard bottom_supine stacked top_posture_broken"
 source: grapplemap
 ALIGNS_WITH:
+  - "[[Position/rubber-guard]]"
   - "[[Position/closed-guard]]"
 ---
 

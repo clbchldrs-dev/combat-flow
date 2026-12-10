@@ -273,7 +273,87 @@ POSITIONS = [
         "All fours, curled. Defensive shell when the back is threatened — permutation of the back-control problem.",
         ["back-control", "front-headlock", "closed-guard"],
     ),
+    (
+        "combat-base",
+        "Combat Base",
+        "contested",
+        None,
+        ["bjj", "wrestling"],
+        ["ground"],
+        "One knee up, one knee down, hips off the mat. GrappleMap state between standing and the floor.",
+        ["standing", "turtle"],
+    ),
+    (
+        "quarter-guard",
+        "Quarter Guard",
+        "contested",
+        "closed-guard",
+        ["bjj", "wrestling"],
+        ["ground"],
+        "Bottom has a knee between top's legs, short of half guard.",
+        ["half-guard", "side-control"],
+    ),
+    (
+        "footsies",
+        "Footsies",
+        "contested",
+        "closed-guard",
+        ["bjj"],
+        ["ground"],
+        "Feet fighting at the edge of open guard, before a grip locks.",
+        ["open-guard", "standing"],
+    ),
+    (
+        "rubber-guard",
+        "Rubber Guard",
+        "contested",
+        "closed-guard",
+        ["bjj"],
+        ["ground"],
+        "Bottom's leg sits high on top's shoulder and breaks posture.",
+        ["closed-guard", "open-guard"],
+    ),
+    (
+        "deep-half",
+        "Deep Half",
+        "contested",
+        "closed-guard",
+        ["bjj", "wrestling"],
+        ["ground"],
+        "Bottom is under top's hips with one leg trapped deep.",
+        ["half-guard", "closed-guard"],
+    ),
+    (
+        "three-quarter-mount",
+        "Three-Quarter Mount",
+        "advantage-top",
+        "mount",
+        ["bjj"],
+        ["ground"],
+        "Top has cleared one leg and sits across the hip, short of full mount.",
+        ["mount", "back-control"],
+    ),
+    (
+        "dogfight",
+        "Dogfight",
+        "contested",
+        "closed-guard",
+        ["wrestling", "bjj"],
+        ["ground"],
+        "Both athletes on a knee with an underhook, wrestling for the top.",
+        ["half-guard", "standing"],
+    ),
 ]
+
+MAPPED_STATES = {
+    "combat-base",
+    "quarter-guard",
+    "footsies",
+    "rubber-guard",
+    "deep-half",
+    "three-quarter-mount",
+    "dogfight",
+}
 
 # Movements: key, title, role, mechanic, arts, body,
 # opens_from, leads_to, at_range, becomes, translates_to, shares_mechanic, builds_on, sets_up
@@ -2017,6 +2097,8 @@ def main() -> None:
             front["PERMUTATION_OF"] = wikilinks("Position", [perm])
         if transitions:
             front["TRANSITIONS_TO"] = wikilinks("Position", transitions)
+        if key in MAPPED_STATES:
+            front["mapped"] = True
         write_md("Position", key, front, body)
 
     for key, title, arts, body in NAME_ONLY_POSITIONS:

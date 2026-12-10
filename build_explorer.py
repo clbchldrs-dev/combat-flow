@@ -52,7 +52,7 @@ def main() -> int:
     nodes = query(
         "MATCH (n) WHERE labels(n)[0] IN ['Art','Position','Movement','Range'] "
         "RETURN labels(n)[0] AS label, n.key AS key, n.title AS title, "
-        "n.role AS role, n.fundamental AS fundamental, n.armed AS armed, n.control AS control, n.mechanic AS mechanic"
+        "n.role AS role, n.fundamental AS fundamental, n.mapped AS mapped, n.armed AS armed, n.control AS control, n.mechanic AS mechanic"
     )
     edges = query(
         "MATCH (a)-[r]->(b) "
@@ -102,7 +102,7 @@ def main() -> int:
 <aside>
   <div>
     <h1>Combat Flow</h1>
-    <div class="sub">GrappleMap as a position state machine.<br/>Each line is the techniques that move you from one position to the next.</div>
+    <div class="sub">GrappleMap as a position state machine.<br/>Amber is a fundamental, blue is a permutation, magenta is a mapped GrappleMap state.<br/>Each line is the techniques that move you from one position to the next.</div>
   </div>
   <input id="search" placeholder="Search node (e.g. jab, uchi-mata, mount)..." />
   <div class="btn-group">
@@ -123,9 +123,9 @@ def main() -> int:
 <script>
 const RAW = {graph_json};
 const nodeMap = new Map(RAW.nodes.map(n => [n.key, n]));
-const COLORS = {{ Position:'#38bdf8', Fundamental:'#f59e0b', Movement:'#a78bfa', Art:'#34d399', Range:'#fb7185', GrapplePose:'#94a3b8' }};
+const COLORS = {{ Position:'#38bdf8', Fundamental:'#f59e0b', Mapped:'#e879f9', Movement:'#a78bfa', Art:'#34d399', Range:'#fb7185', GrapplePose:'#94a3b8' }};
 const EDGE_COLORS = {{ BECOMES:'#f43f5e', TRANSLATES_TO:'#2dd4bf', PERMUTATION_OF:'#f59e0b', SETS_UP:'#cbd5e1', TRANSITIONS_TO:'#64748b', IN_ART:'#334155', OPENS_FROM:'#475569', LEADS_TO:'#38bdf8', GRAPPLE:'#cbd5e1', ALIGNS:'#38bdf8' }};
-const LEGEND_NODES = {{ GrapplePose:'Grapple pose', Position:'Position', Fundamental:'Fundamental', Movement:'Movement', Art:'Art', Range:'Range' }};
+const LEGEND_NODES = {{ GrapplePose:'Grapple pose', Position:'Position', Fundamental:'Fundamental', Mapped:'Mapped state', Movement:'Movement', Art:'Art', Range:'Range' }};
 const LEGEND_EDGES = {{ GRAPPLE:'GrappleMap transition', ALIGNS:'Pose aligned to position', BECOMES:'BECOMES', TRANSLATES_TO:'TRANSLATES_TO', PERMUTATION_OF:'PERMUTATION_OF', TRANSITIONS_TO:'TRANSITIONS_TO', SETS_UP:'SETS_UP', IN_ART:'IN_ART' }};
 
 const cv = document.getElementById('cv');
@@ -178,19 +178,26 @@ function filterView(view, q='') {{
   const byKey = new Map(nodes.map(n => [n.key, n]));
   edges = keepEdges.map(e => ({{ s: byKey.get(e.source), t: byKey.get(e.target), rel: e.rel, via: e.via, n: e.n }})).filter(e => e.s && e.t);
   document.getElementById('stats').textContent = `Showing ${{nodes.length}} nodes · ${{edges.length}} edges`;
-  if (view === 'grapple') {{ restLen = 300; springK = 0.004; repulse = 1.1; }}
+  if (view === 'grapple') {{ restLen = 260; springK = 0.002; repulse = 1.6; }}
   else {{ restLen = 135; springK = 0.015; repulse = 0.45; }}
   paintLegend();
+}}
+
+function nodeKind(n) {{
+  if (n.label === 'GrapplePose') return 'GrapplePose';
+  if (n.label === 'Position' && n.mapped) return 'Mapped';
+  if (n.fundamental) return 'Fundamental';
+  return n.label;
 }}
 
 function paintLegend() {{
   const seen = new Set();
   const parts = [];
   for (const n of nodes) {{
-    const kind = n.label === 'GrapplePose' ? 'GrapplePose' : (n.fundamental ? 'Fundamental' : n.label);
+    const kind = nodeKind(n);
     if (!kind || seen.has(kind)) continue;
     seen.add(kind);
-    const color = kind === 'Fundamental' ? COLORS.Fundamental : (COLORS[kind] || '#94a3b8');
+    const color = COLORS[kind] || '#94a3b8';
     parts.push(`<span><span class="dot" style="background:${{color}}"></span>${{LEGEND_NODES[kind] || kind}}</span>`);
   }}
   const rels = new Set(edges.map(e => e.rel));
@@ -252,9 +259,9 @@ function draw() {{
   }}
   const paint = [...nodes.filter(n => n.label !== 'Position'), ...nodes.filter(n => n.label === 'Position')];
   for (const n of paint) {{
-    const fundamental = n.label === 'Position' && n.fundamental;
-    const col = n.label === 'GrapplePose' ? COLORS.GrapplePose : (fundamental ? COLORS.Fundamental : (COLORS[n.label] || '#94a3b8'));
-    const rad = n.label === 'GrapplePose' ? 3.5 : (fundamental ? 16 : (n.label === 'Position' ? 12 : (n === selected ? 10 : 7)));
+    const kind = nodeKind(n);
+    const col = COLORS[kind] || '#94a3b8';
+    const rad = n.label === 'GrapplePose' ? 3.5 : (kind === 'Fundamental' ? 16 : (n.label === 'Position' ? 12 : (n === selected ? 10 : 7)));
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(n.x, n.y, rad, 0, Math.PI * 2); ctx.fill();
     if (n.label === 'Position' || n === selected) {{
@@ -289,7 +296,7 @@ cv.addEventListener('mousedown', e => {{
     const out = edges.filter(x => x.s === n).map(x => '&rarr; ' + hop(x, x.t));
     const inc = edges.filter(x => x.t === n).map(x => '&larr; ' + hop(x, x.s));
     document.getElementById('info').innerHTML =
-      `<strong>${{n.title}}</strong> (${{n.label}}${{n.role ? ' · ' + n.role : ''}}${{n.fundamental ? ' · Fundamental' : ''}})<br/>` +
+      `<strong>${{n.title}}</strong> (${{n.label}}${{n.role ? ' · ' + n.role : ''}}${{n.fundamental ? ' · Fundamental' : ''}}${{n.mapped ? ' · Mapped state' : ''}})<br/>` +
       (out.length ? `<br/><strong>Outgoing:</strong><br/>${{out.join('<br/>')}}` : '') +
       (inc.length ? `<br/><strong>Incoming:</strong><br/>${{inc.join('<br/>')}}` : '');
   }}

@@ -9,7 +9,7 @@ Hunger's pattern: *take a real thing, make it a graph, put the graph where the q
 | Criterion (100) | How this entry earns it |
 | --- | --- |
 | Relate & connected context (30) | Native markdown vault opens with one `relate` command; demo Cypher is multi-hop on typed edges (`BECOMES`, `PERMUTATION_OF`, `TRANSLATES_TO`, mutation pairs); live file-drop updates query results immediately |
-| Functionality (25) | `161`-node seeded graph + `19/19` verified Cypher queries + live Relate-backed fight simulator + 3D MoCap dataset ingestion |
+| Functionality (25) | `168`-node seeded graph + `19/19` verified Cypher queries + live Relate-backed fight simulator + 3D MoCap dataset ingestion |
 | Usefulness (20) | Beneficiary: coaches & students mapping drill trees, cold spots, and cognates across unarmed + armed arts |
 | Docs & reproducibility (15) | Zero-dependency setup (`relate` + Python stdlib only); clone → query in under 60 seconds |
 | Creativity (10) | Six-fundamental basis + punch→grab morph + cross-art skill network + optical MoCap grounding |
@@ -37,7 +37,7 @@ flowchart LR
     MoCap["Open 3D MoCap Datasets<br/>Kyokushin 250 Hz + MADS 60 Hz"] --> Ingest["ingest_mocap.py<br/>(HTTP Range / offline cache)"]
     Ingest --> Manifest["extracted/mocap_manifest.json"]
     Manifest --> Builder["build_vault.py<br/>(deterministic seed)"]
-    Builder --> Vault["vault/ (Relate Native Markdown)<br/>161 nodes · 1,199 typed edges"]
+    Builder --> Vault["vault/ (Relate Native Markdown)<br/>168 nodes · 1,237 typed edges"]
     Burn["demo/burn-collar-tie.md<br/>(live file-drop mutation)"] -.-> Vault
     Vault --> CLI["relate CLI<br/>19 verified Cypher queries"]
     Vault --> Sim["simulate_fight.py<br/>(live --mode jsonl queries)"]
@@ -198,7 +198,7 @@ Saved copies live in [`queries/demo.cypher`](queries/demo.cypher).
 | --- | ---: |
 | Art | 18 (15 unarmed, 3 armed) |
 | Range | 4 (incl. weapon) |
-| Position | 22 (6 fundamental) |
+| Position | 29 (6 fundamental, 7 mapped states) |
 | Movement | 80 |
 | Sighting | 13 (incl. 8 optical MoCap sightings) |
 | RepBurn | 9 |
@@ -206,8 +206,8 @@ Saved copies live in [`queries/demo.cypher`](queries/demo.cypher).
 | Game | 5 (incl. 2 optical MoCap datasets) |
 | Grip | 2 |
 | Profile | 2 |
-| **Total nodes** | **161** |
-| **Relationships** | **1,199 typed edges** |
+| **Total nodes** | **168** |
+| **Relationships** | **1,237 typed edges** |
 
 Verified drill line: **Jab → Collar Tie / Jab-to-Grab → Snap Down → Take the Back → Rear Naked Choke**.
 
