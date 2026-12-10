@@ -61,22 +61,15 @@ def main() -> int:
         "AND type(r) IN ['BECOMES','SETS_UP','TRANSLATES_TO','PERMUTATION_OF','OPENS_FROM','LEADS_TO','TRANSITIONS_TO','IN_ART'] "
         "RETURN a.key AS source, b.key AS target, type(r) AS rel"
     )
-    poses = query(
-        "MATCH (n:GrapplePose) "
-        "RETURN 'GrapplePose' AS label, n.key AS key, n.title AS title, n.family AS family"
+    machine = query(
+        "MATCH (a:GrapplePose)-[:ALIGNS_WITH]->(pa:Position) "
+        "MATCH (m:GrappleMove)-[:FROM_POSE]->(a) "
+        "MATCH (m)-[:TO_POSE]->(b:GrapplePose)-[:ALIGNS_WITH]->(pb:Position) "
+        "WHERE pa.key <> pb.key "
+        "RETURN pa.key AS source, pb.key AS target, 'GRAPPLE' AS rel, "
+        "count(m) AS n, collect(m.title) AS via"
     )
-    links = query(
-        "MATCH (m:GrappleMove)-[:FROM_POSE]->(a:GrapplePose), "
-        "(m)-[:TO_POSE]->(b:GrapplePose) "
-        "RETURN a.key AS source, b.key AS target, 'GRAPPLE' AS rel, m.title AS via"
-    )
-    aligns = query(
-        "MATCH (a:GrapplePose)-[:ALIGNS_WITH]->(b:Position) "
-        "RETURN a.key AS source, b.key AS target, 'ALIGNS' AS rel"
-    )
-    nodes.extend(poses)
-    edges.extend(links)
-    edges.extend(aligns)
+    edges.extend(machine)
     graph_json = json.dumps({"nodes": nodes, "edges": edges}, ensure_ascii=False)
 
     html = f"""<!doctype html>
@@ -109,11 +102,11 @@ def main() -> int:
 <aside>
   <div>
     <h1>Combat Flow</h1>
-    <div class="sub">GrappleMap, public domain: 591 poses linked by 1,246 transitions.<br/>The jab line is one drill inside that map.</div>
+    <div class="sub">GrappleMap as a position state machine.<br/>Each line is the techniques that move you from one position to the next.</div>
   </div>
   <input id="search" placeholder="Search node (e.g. jab, uchi-mata, mount)..." />
   <div class="btn-group">
-    <button class="active" data-view="grapple">GrappleMap — every published pose</button>
+    <button class="active" data-view="grapple">GrappleMap position machine</button>
     <button data-view="jab_rnc">1. Jab &rarr; Rear Naked Choke</button>
     <button data-view="becomes">2. BECOMES Morphs (Punch &rarr; Grab)</button>
     <button data-view="fundamentals">3. Six Fundamentals + Permutations</button>
@@ -138,6 +131,7 @@ const LEGEND_EDGES = {{ GRAPPLE:'GrappleMap transition', ALIGNS:'Pose aligned to
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, nodes = [], edges = [], selected = null, dragging = null;
+let restLen = 135, springK = 0.015, repulse = 0.45;
 
 function resize() {{
   W = cv.width = cv.parentElement.clientWidth;
@@ -160,7 +154,7 @@ function filterView(view, q='') {{
     const armedMoves = new Set(RAW.edges.filter(e => e.rel === 'IN_ART' && armed.has(e.target)).map(e => e.source));
     keepEdges = RAW.edges.filter(e => (e.rel === 'TRANSLATES_TO' && (armedMoves.has(e.source) || armedMoves.has(e.target))) || (e.rel === 'IN_ART' && armed.has(e.target)));
   }} else if (view === 'grapple') {{
-    keepEdges = RAW.edges.filter(e => e.rel === 'GRAPPLE' || e.rel === 'ALIGNS');
+    keepEdges = RAW.edges.filter(e => e.rel === 'GRAPPLE');
   }} else {{
     keepEdges = RAW.edges.filter(e => e.rel === 'TRANSITIONS_TO');
   }}
@@ -175,46 +169,17 @@ function filterView(view, q='') {{
   }}
   const list = [...keys].map(k => nodeMap.get(k)).filter(Boolean);
   const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.38;
-  if (view === 'grapple') {{
-    const poses = list.filter(n => n.label === 'GrapplePose');
-    const groups = new Map();
-    for (const n of poses) {{
-      const family = n.family || 'other';
-      if (!groups.has(family)) groups.set(family, []);
-      groups.get(family).push(n);
-    }}
-    const families = [...groups.keys()];
-    nodes = [];
-    families.forEach((family, fi) => {{
-      const members = groups.get(family);
-      const ang = (2 * Math.PI * fi) / families.length - Math.PI / 2;
-      const gx = cx + Math.cos(ang) * r * 0.62;
-      const gy = cy + Math.sin(ang) * r * 0.62;
-      const spread = 36 + Math.sqrt(members.length) * 16;
-      members.forEach((n, i) => {{
-        const a = (2 * Math.PI * i) / Math.max(1, members.length);
-        nodes.push({{ ...n, x: gx + Math.cos(a) * spread, y: gy + Math.sin(a) * spread, vx: 0, vy: 0 }});
-      }});
-    }});
-    const placed = new Map(nodes.map(n => [n.key, n]));
-    for (const n of list) {{
-      if (n.label !== 'Position') continue;
-      const hits = keepEdges.filter(e => e.rel === 'ALIGNS' && e.target === n.key).map(e => placed.get(e.source)).filter(Boolean);
-      const x = hits.length ? hits.reduce((s, p) => s + p.x, 0) / hits.length : cx;
-      const y = hits.length ? hits.reduce((s, p) => s + p.y, 0) / hits.length : cy;
-      nodes.push({{ ...n, x, y, vx: 0, vy: 0 }});
-    }}
-  }} else {{
-    nodes = list.map((n, i) => ({{
+  nodes = list.map((n, i) => ({{
       ...n,
       x: cx + r * Math.cos((2 * Math.PI * i) / Math.max(1, list.length)),
       y: cy + r * Math.sin((2 * Math.PI * i) / Math.max(1, list.length)),
       vx: 0, vy: 0,
     }}));
-  }}
   const byKey = new Map(nodes.map(n => [n.key, n]));
-  edges = keepEdges.map(e => ({{ s: byKey.get(e.source), t: byKey.get(e.target), rel: e.rel, via: e.via }})).filter(e => e.s && e.t);
+  edges = keepEdges.map(e => ({{ s: byKey.get(e.source), t: byKey.get(e.target), rel: e.rel, via: e.via, n: e.n }})).filter(e => e.s && e.t);
   document.getElementById('stats').textContent = `Showing ${{nodes.length}} nodes · ${{edges.length}} edges`;
+  if (view === 'grapple') {{ restLen = 300; springK = 0.004; repulse = 1.1; }}
+  else {{ restLen = 135; springK = 0.015; repulse = 0.45; }}
   paintLegend();
 }}
 
@@ -247,7 +212,7 @@ function step() {{
     for (let j = i + 1; j < nodes.length; j++) {{
       const dx = nodes[j].x - nodes[i].x, dy = nodes[j].y - nodes[i].y;
       const d = Math.hypot(dx, dy) || 1;
-      const f = (k * k) / (d * d) * 0.45;
+      const f = (k * k) / (d * d) * repulse;
       nodes[i].vx -= (dx / d) * f; nodes[i].vy -= (dy / d) * f;
       nodes[j].vx += (dx / d) * f; nodes[j].vy += (dy / d) * f;
     }}
@@ -255,7 +220,7 @@ function step() {{
   for (const e of edges) {{
     const dx = e.t.x - e.s.x, dy = e.t.y - e.s.y;
     const d = Math.hypot(dx, dy) || 1;
-    const f = (d - 135) * 0.015;
+    const f = (d - restLen) * springK;
     e.s.vx += (dx / d) * f; e.s.vy += (dy / d) * f;
     e.t.vx -= (dx / d) * f; e.t.vy -= (dy / d) * f;
   }}
@@ -277,7 +242,7 @@ function draw() {{
   for (const e of ordered) {{
     ctx.globalAlpha = e.rel === 'ALIGNS' ? 0.55 : 0.85;
     ctx.strokeStyle = EDGE_COLORS[e.rel] || '#475569';
-    ctx.lineWidth = e.rel === 'BECOMES' ? 2.5 : (e.rel === 'ALIGNS' ? 1.6 : (e.rel === 'GRAPPLE' ? 1 : 1.3));
+    ctx.lineWidth = e.rel === 'BECOMES' ? 2.5 : (e.rel === 'GRAPPLE' ? Math.min(7, 1.4 + (e.n || 1) / 5) : 1.3);
     ctx.beginPath(); ctx.moveTo(e.s.x, e.s.y); ctx.lineTo(e.t.x, e.t.y); ctx.stroke();
     ctx.globalAlpha = 1;
     if (e.rel === 'BECOMES' || e.rel === 'TRANSLATES_TO') {{
@@ -313,12 +278,20 @@ cv.addEventListener('mousedown', e => {{
   const n = hit(e.clientX - r.left, e.clientY - r.top);
   if (n) {{
     selected = dragging = n;
-    const out = edges.filter(x => x.s === n).map(x => `&rarr; ${{x.via || '<em>' + x.rel + '</em>'}} ${{x.t.title}}`);
-    const inc = edges.filter(x => x.t === n).map(x => `&larr; ${{x.via || '<em>' + x.rel + '</em>'}} ${{x.s.title}}`);
+    const hop = (x, other) => {{
+      if (Array.isArray(x.via)) {{
+        const shown = x.via.slice(0, 6).join(', ');
+        const extra = x.via.length > 6 ? ` +${{x.via.length - 6}}` : '';
+        return `${{other.title}} (${{x.via.length}}): ${{shown}}${{extra}}`;
+      }}
+      return `${{x.via || '<em>' + x.rel + '</em>'}} ${{other.title}}`;
+    }};
+    const out = edges.filter(x => x.s === n).map(x => '&rarr; ' + hop(x, x.t));
+    const inc = edges.filter(x => x.t === n).map(x => '&larr; ' + hop(x, x.s));
     document.getElementById('info').innerHTML =
       `<strong>${{n.title}}</strong> (${{n.label}}${{n.role ? ' · ' + n.role : ''}}${{n.fundamental ? ' · Fundamental' : ''}})<br/>` +
-      (out.length ? `<br/><strong>Outgoing:</strong><br/>${{out.slice(0,8).join('<br/>')}}` : '') +
-      (inc.length ? `<br/><strong>Incoming:</strong><br/>${{inc.slice(0,8).join('<br/>')}}` : '');
+      (out.length ? `<br/><strong>Outgoing:</strong><br/>${{out.join('<br/>')}}` : '') +
+      (inc.length ? `<br/><strong>Incoming:</strong><br/>${{inc.join('<br/>')}}` : '');
   }}
 }});
 cv.addEventListener('mousemove', e => {{

@@ -23,7 +23,7 @@ Hunger's pattern: *take a real thing, make it a graph, put the graph where the q
 curl -sSfL https://relatedb.ai/install.sh | bash
 relate --version
 
-# 2. Open the map. First view: 591 GrappleMap poses, 1,246 transitions.
+# 2. Open the map. First view: GrappleMap as a position state machine.
 open explorer.html
 
 # 3. Verify the seeded drill queries, the simulator, and the cold-path copy
