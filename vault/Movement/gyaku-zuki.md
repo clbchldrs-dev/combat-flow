@@ -21,4 +21,4 @@ BUILDS_ON:
   - "[[Movement/oi-zuki]]"
 ---
 
-Rear-hand reverse punch. Karate translation of the cross.
+Rear-hand reverse punch, contralateral to the lead leg, from kumite kamae back to kamae. Karate translation of the cross. Szczęsna 2021 recorded it in the air, into a shield, and into an opponent; the defender track is unlabeled.

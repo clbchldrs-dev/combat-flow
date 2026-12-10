@@ -1,7 +1,8 @@
-.DS_Store
+vault/.relate/
+vault/.relate.lock
+vault/.relate.writer
 __pycache__/
 *.pyc
+.DS_Store
 .env*
 *.local.*
-vault/.relate*
-

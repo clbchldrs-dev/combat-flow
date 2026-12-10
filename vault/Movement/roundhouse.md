@@ -28,4 +28,4 @@ SETS_UP:
   - "[[Movement/side-kick]]"
 ---
 
-Chambered turning kick. Shared across TKD, Muay Thai, and karate mawashi-geri lines. When they grab the leg, the kick becomes uchi-mata.
+Chambered turning kick shared by TKD, Muay Thai, and karate mawashi-geri. Szczęsna 2021 splits Kyokushin mawashi-geri into gedan (knee to hip) and jodan (shoulder to head) under that one name. When they grab the leg, the kick becomes uchi-mata.

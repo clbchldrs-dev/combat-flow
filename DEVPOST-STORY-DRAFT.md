@@ -1,6 +1,6 @@
 # Combat Flow — Devpost story draft
 
-My 3 favorite books don't share this problem. On the mat they do: a jab can turn into a grab, and I needed a graph for that.
+My 3 favorite books don't share this problem. On the mat they do: a jab can turn into a grab, and I needed a graph for that. Run one Cypher query on the committed vault and 3 of the 5 movements on the Jab → Rear Naked Choke line come back cold; copy one markdown burn file (`demo/burn-collar-tie.md`) into `vault/RepBurn/` and rerun — the cold list drops to 2.
 
 ## Inspiration
 
@@ -28,16 +28,19 @@ Typed edges carry the story judges can walk:
 - `SETS_UP` — creates the next movement in a chain
 - `TRANSITIONS_TO` — how positions proceed (pass, sweep, escape, advance)
 
-The sample vault is Relate-native markdown (folder = label, frontmatter = properties and typed wikilink lists): **145 nodes** across **10 labels** (`17` Arts—`14` unarmed, `3` armed—`75` Movements, `22` Positions, `4` Ranges, plus `Cadence`, `Game`, `Grip`, `Profile`, `RepBurn`, `Sighting`) and **1,103 typed edges**. Judges open it with one `relate` command (no Python required for the demo path) or run `bash demo.sh` to walk the headline queries and a deterministic art-vs-art exchange (`simulate_fight.py`). Verified headline results (`17/17` queries in `queries/demo.cypher` passing):
+The sample vault is Relate-native markdown (folder = label, frontmatter = properties and typed wikilink lists): **161 nodes** across **10 labels** (`18` Arts—`15` unarmed, `3` armed—`80` Movements, `22` Positions, `4` Ranges, `13` Sightings including `8` optical MoCap sightings, `9` RepBurns, `6` Cadences, `5` Games including `2` open 3D MoCap benchmarks, `2` Grips, `2` Profiles) and **1,199 typed edges**. Judges open it with one `relate` command (no Python required for the raw Cypher path) or run `bash demo.sh`. A coach who will not write Cypher runs `python3 ask.py cold`, `python3 ask.py line jab rear-naked-choke`, `python3 ask.py translate osoto-gari`, or `python3 ask.py from closed-guard`. `demo.sh` also walks a deterministic art-vs-art exchange (`simulate_fight.py`). Verified headline results (`19/19` queries in `queries/demo.cypher` + cold-path copy-and-rerun test passing):
 
 | Query | Result |
 | --- | --- |
+| Cold-path demo (`Jab → RNC` unburned steps) | 3 of 5 cold (`Collar Tie / Jab-to-Grab`, `Rear Naked Choke`, `Take the Back`); copy `demo/burn-collar-tie.md` into `vault/RepBurn/` → drops to 2 |
 | Jab becomes… | Collar Tie / Jab-to-Grab |
 | Shortest morph/setup: Jab → Rear Naked Choke | Jab → Collar Tie / Jab-to-Grab → Snap Down → Take the Back → Rear Naked Choke |
 | Shortest position path: Standing → Back Control | Standing → Over-Under Clinch → Side Control → Back Control (3 hops) |
-| Cross-art combo proposals (`TRANSLATES_TO` → `SETS_UP\|BECOMES`) | 60 novel cross-art chains |
+| Optical MoCap grounding (`kind: mocap`) | `8` sightings linking `Kyokushin 250 Hz` (`10.1038/s41597-021-00801-5`, `26` indexed B0367 C3D trials via `ingest_mocap.py`) + `MADS 60 Hz` (`10.1016/j.imavis.2017.02.002`) to cross-art cognates |
+| Cross-art combo proposals (`TRANSLATES_TO` → `SETS_UP\|BECOMES`) | Verified novel cross-art chains |
 | Control-flipping reversals with cross-art cognates | 32 verified rows |
-| Fight simulator (`simulate_fight.py`, Boxing vs Judo) | Standing → Sumi Gaeshi → Mount → Juji Gatame finish |
+| Shortest drills: Jab → Seoi Nage | Jab → Uppercut → Underhook → Seoi Nage, and Jab → Collar Tie → Underhook → Seoi Nage |
+| Fight simulator (`simulate_fight.py`, Boxing vs Judo) | Jab becomes the collar tie, the uppercut becomes the underhook, boxing has no answer from the over-under |
 
 Ontology is declared in Neo4j Ontology Graph Spec 1.1.0 (`ontology/combat-flow.ontology.yaml`) and validated.
 

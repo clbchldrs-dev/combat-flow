@@ -15,6 +15,7 @@ POSITION_IN_ART:
   - "[[Art/capoeira]]"
   - "[[Art/bjj]]"
   - "[[Art/sumo]]"
+  - "[[Art/tai-chi]]"
   - "[[Art/aikido]]"
   - "[[Art/fencing]]"
   - "[[Art/kendo]]"

@@ -80,7 +80,7 @@ nodes:
       key: { type: STRING, key: true }
       title: { type: STRING, must_exist: true }
       kind: { type: STRING }
-      # kind: curriculum | stated | social — social is the only kind that counts as commonness
+      # kind: curriculum | stated | social | mocap — social is the only kind that counts as commonness; mocap is optical motion-capture provenance
       source: { type: STRING }
 relationships:
   permutation_of:

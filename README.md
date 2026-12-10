@@ -8,20 +8,56 @@ Hunger's pattern: *take a real thing, make it a graph, put the graph where the q
 
 | Criterion (100) | How this entry earns it |
 | --- | --- |
-| Relate & connected context (30) | Native markdown vault opens with one `relate` command; demo Cypher is multi-hop on typed edges (`BECOMES`, `PERMUTATION_OF`, `TRANSLATES_TO`, mutation pairs) |
-| Functionality (25) | Seeded graph + verified path / permutation / art-bridge / skill-network queries below |
-| Usefulness (20) | Beneficiary: coaches & students mapping drill trees and cognates across unarmed + armed arts |
-| Docs & reproducibility (15) | This README; clone → query in minutes |
-| Creativity (10) | Six-fundamental basis + punch→grab morph + cross-art skill network — not another RAG chat wrapper |
+| Relate & connected context (30) | Native markdown vault opens with one `relate` command; demo Cypher is multi-hop on typed edges (`BECOMES`, `PERMUTATION_OF`, `TRANSLATES_TO`, mutation pairs); live file-drop updates query results immediately |
+| Functionality (25) | `161`-node seeded graph + `19/19` verified Cypher queries + live Relate-backed fight simulator + 3D MoCap dataset ingestion |
+| Usefulness (20) | Beneficiary: coaches & students mapping drill trees, cold spots, and cognates across unarmed + armed arts |
+| Docs & reproducibility (15) | Zero-dependency setup (`relate` + Python stdlib only); clone → query in under 60 seconds |
+| Creativity (10) | Six-fundamental basis + punch→grab morph + cross-art skill network + optical MoCap grounding |
+
+## 60-Second Judge Quick Start
+
+- **Prerequisites:** [Relate CLI v1.5.0+](https://relatedb.ai) (required). `Python 3.9+` stdlib only (optional — needed only for `simulate_fight.py`, `verify_queries.py`, `build_vault.py`, and `ingest_mocap.py`; zero `pip install`, zero API keys).
+
+```bash
+# 1. Install Relate CLI (v1.5.0+)
+curl -sSfL https://relatedb.ai/install.sh | bash
+relate --version
+
+# 2. Record the sub-3-minute demo (press Enter between steps)
+bash demo-3min.sh
+
+# 3. Verify all 19 queries + fight simulator + isolated cold-path copy-and-rerun test
+python3 verify_queries.py
+```
+
+## Architecture & Data Flow
+
+```mermaid
+flowchart LR
+    MoCap["Open 3D MoCap Datasets<br/>Kyokushin 250 Hz + MADS 60 Hz"] --> Ingest["ingest_mocap.py<br/>(HTTP Range / offline cache)"]
+    Ingest --> Manifest["extracted/mocap_manifest.json"]
+    Manifest --> Builder["build_vault.py<br/>(deterministic seed)"]
+    Builder --> Vault["vault/ (Relate Native Markdown)<br/>161 nodes · 1,199 typed edges"]
+    Burn["demo/burn-collar-tie.md<br/>(live file-drop mutation)"] -.-> Vault
+    Vault --> CLI["relate CLI<br/>19 verified Cypher queries"]
+    Vault --> Sim["simulate_fight.py<br/>(live --mode jsonl queries)"]
+    Vault --> Serve["relate serve<br/>--mcp / --http / --bolt"]
+```
 
 ## Ontology (typed, deliberate)
 
 | Label | Meaning |
 | --- | --- |
 | `Art` | Unarmed + armed systems (`armed: true/false`); seed spans grappling, striking, hybrid, and weapon arts |
-| `Range` | Fight phase: striking / clinch / ground |
+| `Range` | Fight phase: striking / clinch / ground / weapon |
 | `Position` | Shared state; six carry `fundamental:true` + `rank` 1–6 |
 | `Movement` | Action that mutates position (jab, collar-tie, osoto, RNC) |
+| `Profile` | Fighter repertoire graph (`signature` or `foundational`) |
+| `RepBurn` | Single logged technique burn (SRS unit) with `OF_MOVEMENT` + `VIA_POSITION` |
+| `Grip` | Starting grip configuration (`collar-sleeve`, `whizzer`) |
+| `Cadence` | Weekly training cadence band (1–6 sessions/week) |
+| `Game` | Named positional/submission system (`rubber-guard`, `triangle-game`, `wrestling-scramble`) |
+| `Sighting` | Documented evidence of a movement from a position in a game (`curriculum` / `stated` / `social`) |
 
 | Relationship | Meaning |
 | --- | --- |
@@ -31,28 +67,61 @@ Hunger's pattern: *take a real thing, make it a graph, put the graph where the q
 | `BECOMES` | Morph without reset — **jab → collar-tie (grab)** |
 | `TRANSLATES_TO` | Same mechanic, other art's name (osoto ↔ outside trip) |
 | `SHARES_MECHANIC` | Skill-network comparison edge |
-| `BUILDS_ON` / `SETS_UP` | Prerequisite and setup chains |
+| `BUILDS_ON` / `SETS_UP` / `INVITES` / `EXPOSES_TO` | Prerequisite, setup, high-percentage continuation, and vulnerability chains |
 | `IN_ART` / `POSITION_IN_ART` | Curriculum membership |
 | `AT_RANGE` / `IN_RANGE` | Phase membership |
+| `PRACTICES` / `LOGGED` / `OF_MOVEMENT` / `VIA_POSITION` | Profile repertoire and logged `RepBurn` paths |
+| `FROM_GRIP` / `OF_MOVE` / `FROM_POSITION` / `IN_GAME` | Grip entries and game-sighting provenance |
 
 Spec: [`ontology/combat-flow.ontology.yaml`](ontology/combat-flow.ontology.yaml) (Neo4j Ontology Graph Spec 1.1.0).
 
 **Six fundamentals (rank = control hierarchy):** Back Control → Mount → Knee on Belly → Side Control → North-South → Closed Guard.
 
-## Setup (< 3 minutes)
+## Regenerate the Vault (Optional)
+
+`vault/` is already seeded and ready to query. To rebuild it deterministically from `build_vault.py` + `extracted/mocap_manifest.json`:
 
 ```bash
-# Relate CLI (v1.5.0+)
-curl -sSfL https://relatedb.ai/install.sh | bash
-relate --version
-
-# Regenerate the native vault (optional — vault/ is already seeded)
 python3 build_vault.py
 ```
+
+## Ask (no Cypher)
+
+A coach or student runs these from `combat-flow/`. A key (`osoto-gari`) or a title (`Osoto Gari`) both work.
+
+```bash
+python3 ask.py cold
+python3 ask.py line jab rear-naked-choke
+python3 ask.py line jab seoi-nage
+python3 ask.py translate osoto-gari
+python3 ask.py from closed-guard
+```
+
+`cold` lists the unburned steps on jab → rear naked choke. `line` prints every shortest drill between two movements. `translate` is the other art's name for one movement. `from` is what you can play from a position.
 
 ## Judge explore — open the graph with zero Python
 
 ```bash
+# 1. Shortest morph/setup path: Jab → … → Rear Naked Choke (5 movements)
+# -> ["Jab", "Collar Tie / Jab-to-Grab", "Snap Down", "Take the Back", "Rear Naked Choke"]
+relate --snapshot-format markdown --markdown-body-properties text \
+  --database vault \
+  "MATCH p = SHORTEST 1 (j:Movement {key:'jab'})-[:BECOMES|SETS_UP|BUILDS_ON*1..10]->(r:Movement {key:'rear-naked-choke'}) RETURN [n IN nodes(p) | n.title] AS line"
+
+# 2. Cold-path demo: which movements on that 5-move line are unburned?
+# -> 3 rows: Collar Tie / Jab-to-Grab, Rear Naked Choke, Take the Back
+relate --snapshot-format markdown --markdown-body-properties text \
+  --database vault \
+  "MATCH p = SHORTEST 1 (j:Movement {key:'jab'})-[:BECOMES|SETS_UP|BUILDS_ON*1..10]->(r:Movement {key:'rear-naked-choke'}) UNWIND nodes(p) AS step WITH step WHERE step:Movement AND NOT EXISTS { MATCH (:Profile {key:'caleb-signature'})-[:PRACTICES]->(step) } AND NOT EXISTS { MATCH (:RepBurn)-[:OF_MOVEMENT]->(step) } RETURN step.title AS cold ORDER BY cold"
+
+# 3. Drop one markdown burn file into the vault and rerun — the graph updates live:
+cp demo/burn-collar-tie.md vault/RepBurn/burn-collar-tie.md
+relate --snapshot-format markdown --markdown-body-properties text \
+  --database vault \
+  "MATCH p = SHORTEST 1 (j:Movement {key:'jab'})-[:BECOMES|SETS_UP|BUILDS_ON*1..10]->(r:Movement {key:'rear-naked-choke'}) UNWIND nodes(p) AS step WITH step WHERE step:Movement AND NOT EXISTS { MATCH (:Profile {key:'caleb-signature'})-[:PRACTICES]->(step) } AND NOT EXISTS { MATCH (:RepBurn)-[:OF_MOVEMENT]->(step) } RETURN step.title AS cold ORDER BY cold"
+# -> 2 rows: Rear Naked Choke, Take the Back
+# (Remove vault/RepBurn/burn-collar-tie.md afterward to restore the committed 3-cold state.)
+
 # Counts
 relate --snapshot-format markdown --markdown-body-properties text \
   --database vault \
@@ -127,45 +196,82 @@ Saved copies live in [`queries/demo.cypher`](queries/demo.cypher).
 
 | Label | Count |
 | --- | ---: |
-| Art | 17 (14 unarmed, 3 armed) |
+| Art | 18 (15 unarmed, 3 armed) |
 | Range | 4 (incl. weapon) |
 | Position | 22 (6 fundamental) |
-| Movement | 75 |
+| Movement | 80 |
+| Sighting | 13 (incl. 8 optical MoCap sightings) |
 | RepBurn | 9 |
 | Cadence | 6 |
-| Sighting | 5 |
-| Game | 3 |
+| Game | 5 (incl. 2 optical MoCap datasets) |
 | Grip | 2 |
 | Profile | 2 |
-| **Total nodes** | **145** |
-| **Relationships** | **1,103 typed edges** |
+| **Total nodes** | **161** |
+| **Relationships** | **1,199 typed edges** |
 
 Verified drill line: **Jab → Collar Tie / Jab-to-Grab → Snap Down → Take the Back → Rear Naked Choke**.
 
-## One-command judge demo, explorer & coach tools
+## Optical MoCap Dataset Ingestion (`ingest_mocap.py`)
+
+Two open 3D optical motion-capture datasets are indexed into `extracted/mocap_manifest.json` and wired into the vault as `Game` + `Sighting` (`kind: mocap`) nodes:
+
+- **Szczęsna, Błaszczyszyn & Pawlyta (2021, *Nature Scientific Data*, DOI `10.1038/s41597-021-00801-5`):** 250 Hz Vicon MoCap (`39` markers, `37` Kyokushin karate athletes, `1,411` C3D files, `3,229` strikes across `S01` Gyaku-Zuki, `S02` Mae-Geri, `S03/S04` Mawashi-Geri, `S05` Ushiro-Mawashi-Geri). `ingest_mocap.py --refresh` reads the Figshare athlete `B0367.zip` (`10.6084/m9.figshare.12925757.v1`) central directory via HTTP Range (`26` C3D trials) without downloading the 9.8 GB full archive.
+- **Zhang et al. (2017, *Image and Vision Computing* 61:22–39, DOI `10.1016/j.imavis.2017.02.002` — MADS):** 60 Hz MoCap + multi-view RGB/stereo depth (`~53,000` frames; `6` Tai Chi sequences + `6` Karate sequences).
 
 ```bash
-# 1. Open the zero-server interactive graph explorer in your browser
-open explorer.html          # (regenerate anytime: python3 build_explorer.py)
+# Rebuild extracted/mocap_manifest.json from cached Figshare B0367 index (or pass --refresh for live HTTP Range)
+python3 ingest_mocap.py
 
-# 2. Run the 2-minute judge walkthrough (headline queries + Boxing vs Judo simulator)
+# Optional: emit 26 per-trial MoCap RepBurn markdown nodes into a directory
+python3 ingest_mocap.py --emit-burns /tmp/mocap-burns
+```
+
+## One-command judge demo & fight simulator
+
+```bash
+# Record the sub-3-minute demo (press Enter between steps; puts the vault back to 3 cold)
+bash demo-3min.sh
+
+# Run the full judge walkthrough (plain questions, then Cypher + Boxing vs Judo)
 bash demo.sh
 
-# 3. Round-robin benchmark across all 17 arts (pure vault edges, zero invented odds)
-python3 simulate_fight.py --matrix
+# Ask one question with no Cypher
+python3 ask.py cold
+python3 ask.py line jab rear-naked-choke
+python3 ask.py line jab seoi-nage
+python3 ask.py translate osoto-gari
+python3 ask.py from closed-guard
 
-# 4. Coach / student drill-plan generator (legal moves, cross-art cognates, blind spots)
-python3 drill_plan.py --art bjj --from closed-guard
-
-# 5. Compounding class-log loop (writes Relate-native markdown and verifies live count growth)
-python3 log_class.py --move omoplata --from closed-guard --game bjj-gi --note "Hit from overhook" --dry-run
-
-# 6. Verify all 17 queries in queries/demo.cypher + simulator end-to-end
+# Verify all 19 queries in queries/demo.cypher + simulator + cold-path copy-and-rerun + ask.py
 python3 verify_queries.py
 
-# 7. Expose the vault as a live MCP server for any coding/training agent
-relate serve --mcp --snapshot-format markdown --markdown-body-properties text --database vault
+# Run the isolated cold-path copy-and-rerun test alone (copies vault/ to a temp dir)
+python3 tests/test_cold_path.py
+
+# Run an art-vs-art exchange directly on the vault
+python3 simulate_fight.py
 ```
+
+## Serve Over MCP, HTTP, or Bolt (`relate serve`)
+
+Expose the same native markdown vault directly to an MCP agent, HTTP Query API client, or Neo4j Browser:
+
+```bash
+# MCP over stdio (for MCP hosts like Cursor / Claude / Antigravity)
+relate serve --database vault --snapshot-format markdown --mcp stdio
+
+# HTTP Query API v2 + Streamable HTTP MCP on localhost
+relate serve --database vault --snapshot-format markdown --http 7474 --mcp 8000
+
+# Bolt (connect with Neo4j Browser / cypher-shell)
+relate serve --database vault --snapshot-format markdown --bolt 7687
+```
+
+## Reset & Troubleshooting
+
+- **Restore committed 3-cold state** after testing the live file drop: `rm -f vault/RepBurn/burn-collar-tie.md` (or regenerate cleanly with `python3 build_vault.py`).
+- **`relate: command not found`:** Add `~/.local/bin` to `PATH` or pass `RELATE_BIN=/path/to/relate bash demo.sh`.
+- **Offline reproducibility:** `build_vault.py`, `verify_queries.py`, `demo.sh`, `simulate_fight.py`, and `ingest_mocap.py` (without `--refresh`) all run 100% offline.
 
 ## Skills used (agent lane)
 

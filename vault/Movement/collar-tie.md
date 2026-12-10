@@ -9,6 +9,7 @@ IN_ART:
   - "[[Art/judo]]"
   - "[[Art/sambo]]"
   - "[[Art/karate]]"
+  - "[[Art/tai-chi]]"
   - "[[Art/mma]]"
 role: grip
 mechanic: head-control

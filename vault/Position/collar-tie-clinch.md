@@ -11,6 +11,7 @@ POSITION_IN_ART:
   - "[[Art/judo]]"
   - "[[Art/sambo]]"
   - "[[Art/karate]]"
+  - "[[Art/tai-chi]]"
 IN_RANGE:
   - "[[Range/clinch]]"
 TRANSITIONS_TO:

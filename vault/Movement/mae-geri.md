@@ -20,4 +20,4 @@ SHARES_MECHANIC:
   - "[[Movement/side-kick]]"
 ---
 
-Snapping front kick. Translates to teep and side-kick range tools.
+Front kick from kumite kamae: a short-contact snap or a thrust that pushes. The thrust is the teep translation. Szczęsna 2021: air, shield, and opponent change the kicking-leg hip curve; the name stays mae-geri.

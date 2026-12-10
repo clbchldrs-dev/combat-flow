@@ -7,10 +7,12 @@ arts and skills be compared — including jab → grab.
 """
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent / "vault"
+MOCAP_MANIFEST = Path(__file__).resolve().parent / "extracted" / "mocap_manifest.json"
 
 # (key, title, family, armed, spectrum, body)
 # spectrum: -1 grappling ← 0 collapse/hybrid → +1 striking (armed offset slightly off-axis).
@@ -21,12 +23,13 @@ ARTS = [
     ("wrestling", "Wrestling", "grappling", False, -0.7, "Takedowns, rides, and control without a jacket."),
     ("aikido", "Aikido", "grappling", False, -0.55, "Entering, blending, and locking from grabs and strikes."),
     ("sumo", "Sumo", "grappling", False, -0.45, "Belt-and-body collision: thrusts, lifts, and force-out."),
+    ("tai-chi", "Tai Chi", "grappling", False, -0.35, "Push-hands sensitivity, rooting, and yielding clinch transitions. Grounded in MADS 60 Hz 3D MoCap (DOI 10.1016/j.imavis.2017.02.002)."),
     ("mma", "MMA", "hybrid", False, 0.0, "Collapse point: shared edge techniques from both poles under one ruleset."),
     ("capoeira", "Capoeira", "hybrid", False, 0.15, "Ginga-based game: kicks, sweeps, and inverted movement."),
     ("kali", "Kali / Escrima", "armed", True, 0.2, "Filipino stick and knife: jab, hubud flow, and empty-hand translations."),
     ("muay-thai", "Muay Thai", "striking", False, 0.35, "Eight weapons: punches, kicks, elbows, knees, and plum clinch — clinch edge toward grappling."),
     ("lethwei", "Lethwei", "striking", False, 0.45, "Burmese bare-knuckle striking with clinch and headbutts."),
-    ("karate", "Karate", "striking", False, 0.55, "Linear strikes, kicks, and block-to-grab morphs from kihon."),
+    ("karate", "Karate", "striking", False, 0.55, "Linear strikes, kicks, and block-to-grab morphs from kihon. Kyokushin lab set (Szczęsna 2021): gyaku-zuki, mae-geri, mawashi-geri gedan/jodan, ushiro-mawashi-geri."),
     ("savate", "Savate", "striking", False, 0.7, "French kickboxing: chassé, fouetté, and low-line coups de pied."),
     ("boxing", "Boxing", "striking", False, 0.85, "Punch mechanics and distance at striking range."),
     ("tkd", "Taekwondo", "striking", False, 1.0, "Kick-primary striking: range, chambering, and spinning attacks."),
@@ -123,6 +126,7 @@ POSITIONS = [
             "capoeira",
             "bjj",
             "sumo",
+            "tai-chi",
             "aikido",
             "fencing",
             "kendo",
@@ -144,7 +148,7 @@ POSITIONS = [
         "Collar-Tie Clinch",
         "contested",
         None,
-        ["wrestling", "lethwei", "muay-thai", "judo", "sambo", "karate"],
+        ["wrestling", "lethwei", "muay-thai", "judo", "sambo", "karate", "tai-chi"],
         ["clinch"],
         "One or two hands on the neck. Snap-downs, knees, headbutts, underhook fights.",
         ["over-under-clinch", "inside-control", "front-headlock", "standing", "closed-guard"],
@@ -164,7 +168,7 @@ POSITIONS = [
         "Over-Under Clinch",
         "contested",
         None,
-        ["wrestling", "judo", "sambo", "aikido"],
+        ["wrestling", "judo", "sambo", "aikido", "tai-chi"],
         ["clinch"],
         "One underhook, one overhook. Body locks and trips.",
         ["side-control", "closed-guard", "standing"],
@@ -288,7 +292,7 @@ MOVEMENTS = [
         ["oi-zuki", "lunge", "stick-jab"],
         ["cross", "tsuki", "oi-zuki"],
         [],
-        ["collar-tie", "level-change"],
+        ["collar-tie", "level-change", "uppercut"],
     ),
     (
         "cross",
@@ -305,6 +309,22 @@ MOVEMENTS = [
         ["jab", "gyaku-zuki"],
         ["jab"],
         ["collar-tie"],
+    ),
+    (
+        "uppercut",
+        "Uppercut",
+        "strike",
+        "vertical-punch",
+        ["boxing", "lethwei", "muay-thai"],
+        "Rising fist. When it does not retract, it stays under the arm and becomes the underhook.",
+        ["standing", "collar-tie-clinch"],
+        ["standing", "collar-tie-clinch"],
+        ["striking", "clinch"],
+        ["underhook"],
+        [],
+        [],
+        ["jab"],
+        [],
     ),
     (
         "tsuki",
@@ -327,7 +347,7 @@ MOVEMENTS = [
         "Collar Tie / Jab-to-Grab",
         "grip",
         "head-control",
-        ["wrestling", "lethwei", "muay-thai", "judo", "sambo", "karate"],
+        ["wrestling", "lethwei", "muay-thai", "judo", "sambo", "karate", "tai-chi"],
         "The jab hand lands on the neck or collar and stays — punch becomes control.",
         ["standing"],
         ["collar-tie-clinch"],
@@ -408,7 +428,7 @@ MOVEMENTS = [
         "grip",
         "inside-tie",
         ["wrestling", "judo", "sambo"],
-        "Arm under the armpit. Wins the inside position in the clinch.",
+        "Arm under the armpit. Wins the inside position. An uppercut that stays becomes this grip, and seoi nage is the throw from it.",
         ["collar-tie-clinch", "belt-grip-clinch"],
         ["over-under-clinch"],
         ["clinch"],
@@ -416,7 +436,7 @@ MOVEMENTS = [
         [],
         ["body-lock-takedown", "mawashi-grip"],
         ["collar-tie"],
-        ["double-leg", "body-lock-takedown"],
+        ["double-leg", "body-lock-takedown", "seoi-nage"],
     ),
     (
         "mawashi-grip",
@@ -648,7 +668,7 @@ MOVEMENTS = [
         "strike",
         "circular-kick",
         ["tkd", "muay-thai", "karate"],
-        "Chambered turning kick. Shared across TKD, Muay Thai, and karate mawashi-geri lines. When they grab the leg, the kick becomes uchi-mata.",
+        "Chambered turning kick shared by TKD, Muay Thai, and karate mawashi-geri. Szczęsna 2021 splits Kyokushin mawashi-geri into gedan (knee to hip) and jodan (shoulder to head) under that one name. When they grab the leg, the kick becomes uchi-mata.",
         ["standing"],
         ["standing"],
         ["striking"],
@@ -1161,7 +1181,7 @@ MOVEMENTS = [
         "strike",
         "linear-punch",
         ["karate"],
-        "Rear-hand reverse punch. Karate translation of the cross.",
+        "Rear-hand reverse punch, contralateral to the lead leg, from kumite kamae back to kamae. Karate translation of the cross. Szczęsna 2021 recorded it in the air, into a shield, and into an opponent; the defender track is unlabeled.",
         ["standing"],
         ["standing"],
         ["striking"],
@@ -1193,7 +1213,7 @@ MOVEMENTS = [
         "strike",
         "linear-kick",
         ["karate"],
-        "Snapping front kick. Translates to teep and side-kick range tools.",
+        "Front kick from kumite kamae: a short-contact snap or a thrust that pushes. The thrust is the teep translation. Szczęsna 2021: air, shield, and opponent change the kicking-leg hip curve; the name stays mae-geri.",
         ["standing"],
         ["standing"],
         ["striking"],
@@ -1202,6 +1222,70 @@ MOVEMENTS = [
         ["teep", "side-kick"],
         [],
         [],
+    ),
+    (
+        "mawashi-geri",
+        "Mawashi-Geri (Roundhouse Kick)",
+        "strike",
+        "circular-kick",
+        ["karate"],
+        "Turning roundhouse kick (gedan low / jodan high) from kumite kamae. Translates to roundhouse, fouetté, and meia-lua; caught kick morphs into uchi-mata. Szczęsna 2021 MoCap codes S03 (gedan) and S04 (jodan), DOI 10.1038/s41597-021-00801-5.",
+        ["standing"],
+        ["standing"],
+        ["striking"],
+        ["uchi-mata"],
+        ["roundhouse", "fouette", "meia-lua"],
+        ["roundhouse", "fouette", "meia-lua"],
+        ["mae-geri"],
+        ["ushiro-mawashi-geri"],
+    ),
+    (
+        "ushiro-mawashi-geri",
+        "Ushiro-Mawashi-Geri (Spinning Back Kick)",
+        "strike",
+        "circular-kick",
+        ["karate"],
+        "From kumite kamae the rear leg turns 180° until the back faces the target, the knee chambers to 90°, the leg extends, and the stance returns to kamae. Szczęsna 2021 (S05, DOI 10.1038/s41597-021-00801-5) recorded air, shield, and opponent; some less experienced athletes could not execute it. The defender track is unlabeled.",
+        ["standing"],
+        ["standing"],
+        ["striking"],
+        [],
+        ["meia-lua"],
+        ["mawashi-geri", "roundhouse", "meia-lua"],
+        ["mawashi-geri"],
+        [],
+    ),
+    (
+        "tui-shou",
+        "Tui Shou (Push Hands)",
+        "grip",
+        "head-control",
+        ["tai-chi"],
+        "Two-person sensitivity flow reading pressure and balance at clinch distance. Translates to hubud, inside grip fight, and collar tie. Grounded in MADS 60 Hz 3D MoCap (DOI 10.1016/j.imavis.2017.02.002).",
+        ["standing"],
+        ["over-under-clinch", "collar-tie-clinch"],
+        ["clinch"],
+        [],
+        ["hubud", "inside-grip-fight", "collar-tie"],
+        ["hubud", "inside-grip-fight", "aikido-irimi"],
+        [],
+        ["peng-ward-off", "underhook"],
+    ),
+    (
+        "peng-ward-off",
+        "Peng (Ward-Off Frame)",
+        "defense",
+        "head-control",
+        ["tai-chi"],
+        "Expansive forearm frame that absorbs incoming force and morphs into an underhook without resetting. Grounded in MADS 60 Hz 3D MoCap (DOI 10.1016/j.imavis.2017.02.002).",
+        ["standing", "collar-tie-clinch"],
+        ["over-under-clinch", "inside-control"],
+        ["clinch"],
+        ["underhook"],
+        ["aikido-irimi", "age-uke"],
+        ["aikido-irimi", "age-uke", "tui-shou"],
+        ["tui-shou"],
+        ["underhook", "body-lock-takedown"],
     ),
     (
         "teep",
@@ -1415,17 +1499,17 @@ MOVEMENTS = [
     (
         "seoi-nage",
         "Seoi Nage",
-        "",
-        "",
-        ["bjj"],
-        "Jiu-jitsu priority. No position given.",
+        "takedown",
+        "shoulder-throw",
+        ["judo", "bjj"],
+        "Shoulder throw from the underhook. The uppercut that stays becomes that grip, and this is the turn. Lands in side control.",
+        ["over-under-clinch"],
+        ["side-control"],
+        ["clinch"],
         [],
         [],
         [],
-        [],
-        [],
-        [],
-        [],
+        ["underhook"],
         [],
     ),
     (
@@ -1973,6 +2057,83 @@ def main() -> None:
             },
             body,
         )
+
+    if MOCAP_MANIFEST.is_file():
+        mocap = json.loads(MOCAP_MANIFEST.read_text(encoding="utf-8"))
+        for ds in mocap.get("datasets", []):
+            game_key = ds["game_key"]
+            if game_key == "kyokushin-mocap-2021":
+                game_body = (
+                    f"Vicon optical MoCap at {ds['sample_rate_hz']} Hz ({ds['markers']} reflective markers), "
+                    f"{ds['athletes']} Kyokushin karate athletes, {ds['total_c3d_files']:,} C3D files "
+                    f"({ds['total_strikes']:,} single kicks/punches). "
+                    f"Figshare collection {ds['figshare_collection']}; indexed athlete B0367 archive "
+                    f"({ds['sample_archive_doi']}, {ds['b0367_indexed_c3d_files']} C3D trials)."
+                )
+            else:
+                game_body = (
+                    f"Multi-view 3-camera RGB ({ds['multiview_rgb_fps']} fps) + stereo depth + "
+                    f"{ds['mocap_fps']} Hz MoCap ground-truth 3D poses (~{ds['total_frames_approx']:,} frames). "
+                    f"Project page: {ds['project_url']}."
+                )
+            write_md(
+                "Game",
+                game_key,
+                {
+                    "type": "Game",
+                    "title": ds["title"],
+                    "key": game_key,
+                    "source": ds["source_url"],
+                },
+                game_body,
+            )
+            for row in ds.get("by_movement", []):
+                mkey = row["movement_key"]
+                skey = f"mocap-kyokushin-{mkey}"
+                codes = ", ".join(row["codes"])
+                conds = ", ".join(row["conditions"])
+                sbody = (
+                    f"Optical MoCap provenance ({ds['sample_rate_hz']} Hz Vicon, {ds['markers']} markers). "
+                    f"Codes: {codes}. Athlete B0367 archive ({ds['sample_archive_doi']}): "
+                    f"{row['b0367_c3d_files']} C3D trials ({row['b0367_bytes']:,} bytes) across conditions: {conds}."
+                )
+                write_md(
+                    "Sighting",
+                    skey,
+                    {
+                        "type": "Sighting",
+                        "title": f"Kyokushin 250 Hz MoCap: {mkey}",
+                        "key": skey,
+                        "kind": "mocap",
+                        "source": ds["source_url"],
+                        "OF_MOVE": wikilinks("Movement", [mkey]),
+                        "FROM_POSITION": wikilinks("Position", ["standing"]),
+                        "IN_GAME": wikilinks("Game", [game_key]),
+                    },
+                    sbody,
+                )
+            for cat in ds.get("martial_arts_categories", []):
+                for mkey in cat["movements"]:
+                    skey = f"mocap-mads-{cat['art_key']}-{mkey}"
+                    sbody = (
+                        f"MADS 60 Hz 3D MoCap + multi-view stereo dataset ({cat['sequences']} {cat['art_key']} "
+                        f"sequences performed by a master). Source: {ds['source_url']}."
+                    )
+                    write_md(
+                        "Sighting",
+                        skey,
+                        {
+                            "type": "Sighting",
+                            "title": f"MADS 60 Hz MoCap ({cat['art_key']}): {mkey}",
+                            "key": skey,
+                            "kind": "mocap",
+                            "source": ds["source_url"],
+                            "OF_MOVE": wikilinks("Movement", [mkey]),
+                            "FROM_POSITION": wikilinks("Position", ["standing"]),
+                            "IN_GAME": wikilinks("Game", [game_key]),
+                        },
+                        sbody,
+                    )
 
     for row in MOVEMENTS:
         (

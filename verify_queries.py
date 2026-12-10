@@ -48,13 +48,69 @@ def main() -> int:
             print(f"FAIL Q{idx:02d}: rc={proc.returncode} rows={data_rows} {proc.stderr.strip()}", file=sys.stderr)
 
     sim = subprocess.run([sys.executable, str(DIR / "simulate_fight.py")], capture_output=True, text=True, check=False)
-    if sim.returncode != 0 or "Exchange 1" not in sim.stdout:
+    needed = ("Jab BECOMES Collar Tie", "Uppercut BECOMES Underhook", "no answer from Over-Under")
+    if sim.returncode != 0 or any(part not in sim.stdout for part in needed):
         failed += 1
         print(f"FAIL simulate_fight.py: rc={sim.returncode} {sim.stderr.strip()}", file=sys.stderr)
 
+    cold = subprocess.run(
+        [sys.executable, str(DIR / "tests" / "test_cold_path.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if cold.returncode != 0 or "PASS:" not in cold.stdout:
+        failed += 1
+        print(f"FAIL test_cold_path.py: rc={cold.returncode} {cold.stderr.strip()}", file=sys.stderr)
+
+    asks = [
+        (["cold"], ("Collar Tie / Jab-to-Grab", "Rear Naked Choke", "Take the Back")),
+        (
+            ["line", "jab", "rear-naked-choke"],
+            ("Jab → Collar Tie / Jab-to-Grab → Snap Down → Take the Back → Rear Naked Choke",),
+        ),
+        (
+            ["line", "jab", "rear naked choke"],
+            ("Jab → Collar Tie / Jab-to-Grab → Snap Down → Take the Back → Rear Naked Choke",),
+        ),
+        (["translate", "osoto-gari"], ("Outside Trip",)),
+        (["from", "closed-guard"], ("From Closed Guard:", "Armbar from Guard")),
+        (
+            ["line", "jab", "seoi-nage"],
+            (
+                "Jab → Uppercut → Underhook → Seoi Nage",
+                "Jab → Collar Tie / Jab-to-Grab → Underhook → Seoi Nage",
+            ),
+        ),
+    ]
+    for args, needles in asks:
+        proc = subprocess.run(
+            [sys.executable, str(DIR / "ask.py"), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0 or any(part not in proc.stdout for part in needles):
+            failed += 1
+            print(
+                f"FAIL ask.py {' '.join(args)}: rc={proc.returncode} {proc.stderr.strip()} {proc.stdout.strip()}",
+                file=sys.stderr,
+            )
+    missing = subprocess.run(
+        [sys.executable, str(DIR / "ask.py"), "translate", "not-a-move"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if missing.returncode == 0:
+        failed += 1
+        print("FAIL ask.py translate not-a-move: expected a non-zero exit", file=sys.stderr)
+
     if failed:
         return 1
-    print(f"PASS: {len(stmts)}/{len(stmts)} demo.cypher queries + simulate_fight.py verified against {VAULT}")
+    print(
+        f"PASS: {len(stmts)}/{len(stmts)} demo.cypher queries + simulate_fight.py + cold-path demo + ask.py verified against {VAULT}"
+    )
     return 0
 
 

@@ -29,6 +29,7 @@ SHARES_MECHANIC:
 SETS_UP:
   - "[[Movement/collar-tie]]"
   - "[[Movement/level-change]]"
+  - "[[Movement/uppercut]]"
 INVITES:
   - "[[Movement/cross]]"
   - "[[Movement/collar-tie]]"

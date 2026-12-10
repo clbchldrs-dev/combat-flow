@@ -24,6 +24,7 @@ BUILDS_ON:
 SETS_UP:
   - "[[Movement/double-leg]]"
   - "[[Movement/body-lock-takedown]]"
+  - "[[Movement/seoi-nage]]"
 ---
 
-Arm under the armpit. Wins the inside position in the clinch.
+Arm under the armpit. Wins the inside position. An uppercut that stays becomes this grip, and seoi nage is the throw from it.
