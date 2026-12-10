@@ -23,10 +23,10 @@ Hunger's pattern: *take a real thing, make it a graph, put the graph where the q
 curl -sSfL https://relatedb.ai/install.sh | bash
 relate --version
 
-# 2. Record the sub-3-minute demo (press Enter between steps)
-bash demo-3min.sh
+# 2. Open the map. First view: 591 GrappleMap poses, 1,246 transitions.
+open explorer.html
 
-# 3. Verify all 19 queries + fight simulator + isolated cold-path copy-and-rerun test
+# 3. Verify the seeded drill queries, the simulator, and the cold-path copy
 python3 verify_queries.py
 ```
 

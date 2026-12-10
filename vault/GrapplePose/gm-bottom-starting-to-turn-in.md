@@ -1,0 +1,12 @@
+---
+type: GrapplePose
+title: "bottom starting to turn in"
+key: gm-bottom-starting-to-turn-in
+family: side_control
+tags: "side_control bottom_turned_in bottom_underhook combat_base"
+source: grapplemap
+ALIGNS_WITH:
+  - "[[Position/side-control]]"
+---
+
+Public-domain GrappleMap pose. Joint frames are in sources/GrappleMap.txt.
