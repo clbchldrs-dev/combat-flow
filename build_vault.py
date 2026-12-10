@@ -1373,7 +1373,7 @@ MOVEMENTS = [
         "strike",
         "linear-kick",
         ["muay-thai"],
-        "Push kick that manages range. Muay Thai translation of mae-geri / side-kick / chassé. When they grab the leg and it does not come home, the kick becomes uchi-mata.",
+        "Push kick that manages range. Muay Thai translation of mae-geri / side-kick / chassé. When they grab the leg and it does not come home, the kick becomes uchi-mata. An attacking teep can begin a single-leg.",
         ["standing"],
         ["standing"],
         ["striking"],
@@ -1381,7 +1381,7 @@ MOVEMENTS = [
         ["mae-geri", "side-kick", "chasse"],
         ["mae-geri", "side-kick"],
         [],
-        ["thai-clinch"],
+        ["thai-clinch", "single-leg"],
     ),
     (
         "thai-clinch",

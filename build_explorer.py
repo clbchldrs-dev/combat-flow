@@ -276,6 +276,8 @@ function paintLegend() {
   }
   if (edges.some(e => e.rel === 'GRAPPLE')) parts.push('<span style="color:#cbd5e1">&#9473; Grappling technique</span>');
   if (edges.some(e => e.rel === 'TRANSLATES_TO')) parts.push('<span style="color:#2dd4bf">&#9473; Parallel</span>');
+  if (edges.some(e => e.rel === 'BECOMES')) parts.push('<span style="color:#f43f5e">&#9473; Becomes</span>');
+  if (edges.some(e => e.rel === 'SETS_UP')) parts.push('<span style="color:#fbbf24">&#9473; Sets up</span>');
   if (Object.keys(state.badges).length) parts.push('<span style="color:#5eead4">&#9679; More from the overlay</span>');
   document.getElementById('legend').innerHTML = parts.join('');
 }
@@ -453,7 +455,7 @@ function apply() {
     for (const k of ends.leads) if (posKeys.has(k)) overEdges.push({ source: item.mk, target: k, rel: 'LEADS_TO' });
   }
   for (const e of RAW.edges) {
-    if (e.rel === 'TRANSLATES_TO' && shown.has(e.source) && shown.has(e.target)) overEdges.push(e);
+    if (['TRANSLATES_TO','BECOMES','SETS_UP'].includes(e.rel) && shown.has(e.source) && shown.has(e.target)) overEdges.push(e);
   }
   const posNodes = [...posKeys].map(k => nodeMap.get(k)).filter(n => n && n.label === 'Position');
   layout(posNodes, moveItems, [...gEdges, ...overEdges], state.focus ? 'focus' : 'map');
@@ -486,14 +488,20 @@ function describe(n) {
     const arts = (artsOf.get(n.key) || []).map(k => nodeMap.get(k)?.title || k);
     const opens = (posOf.get(n.key)?.opens || []).map(k => nodeMap.get(k)?.title || k);
     const leads = (posOf.get(n.key)?.leads || []).map(k => nodeMap.get(k)?.title || k);
-    const parallels = RAW.edges.filter(e => e.rel === 'TRANSLATES_TO' && (e.source === n.key || e.target === n.key)).map(e => {
-      const other = e.source === n.key ? e.target : e.source;
-      return nodeMap.get(other)?.title || other;
+    const linkNames = (rel) => RAW.edges.filter(e => e.rel === rel && (e.source === n.key || e.target === n.key)).map(e => {
+      const incoming = e.target === n.key;
+      const other = incoming ? e.source : e.target;
+      return `${incoming ? '← ' : '→ '}${nodeMap.get(other)?.title || other}`;
     });
+    const parallels = linkNames('TRANSLATES_TO');
+    const becomes = linkNames('BECOMES');
+    const setups = linkNames('SETS_UP');
     document.getElementById('info').innerHTML =
       `<strong>${esc(n.title)}</strong> (${esc(arts.join(', ') || n.label)})` +
       (opens.length ? `<br/><br/><strong>Opens from</strong><br/>${opens.map(esc).join('<br/>')}` : '') +
       (leads.length ? `<br/><br/><strong>Leads to</strong><br/>${leads.map(esc).join('<br/>')}` : '') +
+      (becomes.length ? `<br/><br/><strong>Becomes</strong><br/>${becomes.map(esc).join('<br/>')}` : '') +
+      (setups.length ? `<br/><br/><strong>Sets up</strong><br/>${setups.map(esc).join('<br/>')}` : '') +
       (parallels.length ? `<br/><br/><strong>Parallel</strong><br/>${parallels.map(esc).join('<br/>')}` : '');
   }
 }
@@ -554,7 +562,8 @@ function draw() {
   ctx.clearRect(0, 0, W, H);
   ctx.textAlign = 'left';
   ctx.font = '12px system-ui, sans-serif';
-  for (const e of edges) {
+  const paintEdges = [...edges].sort((a, b) => (a.rel === 'BECOMES' || a.rel === 'SETS_UP' ? 1 : 0) - (b.rel === 'BECOMES' || b.rel === 'SETS_UP' ? 1 : 0));
+  for (const e of paintEdges) {
     if (!e.s || !e.t) continue;
     if (e.rel === 'GRAPPLE') {
       ctx.globalAlpha = 0.8;
@@ -569,9 +578,13 @@ function draw() {
       ctx.strokeStyle = (e.s.overlay ? e.s.color : e.t.color) || '#94a3b8';
       ctx.lineWidth = 1.2;
     } else if (e.rel === 'BECOMES') {
-      ctx.globalAlpha = 0.9;
+      ctx.globalAlpha = 0.95;
       ctx.strokeStyle = '#f43f5e';
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = (e.s.key === 'jab' && e.t.key === 'collar-tie') ? 3.4 : 2.2;
+    } else if (e.rel === 'SETS_UP') {
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = (e.s.key === 'teep' && e.t.key === 'single-leg') ? 3.4 : 2.2;
     } else {
       ctx.globalAlpha = 0.45;
       ctx.strokeStyle = '#64748b';
@@ -581,6 +594,16 @@ function draw() {
     ctx.moveTo(e.s.x, e.s.y);
     ctx.lineTo(e.t.x, e.t.y);
     ctx.stroke();
+    const story = (e.rel === 'BECOMES' && e.s.key === 'jab' && e.t.key === 'collar-tie')
+      || (e.rel === 'SETS_UP' && e.s.key === 'teep' && e.t.key === 'single-leg');
+    if (story) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = e.rel === 'BECOMES' ? '#f43f5e' : '#fbbf24';
+      ctx.font = '12px system-ui, sans-serif';
+      const lx = e.s.x + (e.t.x - e.s.x) * 0.42;
+      const ly = e.s.y + (e.t.y - e.s.y) * 0.42;
+      ctx.fillText(e.rel === 'BECOMES' ? 'becomes a grab' : 'sets up', lx + 6, ly - 6);
+    }
   }
   ctx.globalAlpha = 1;
   const ordered = [...nodes.filter(n => n.label !== 'Position'), ...nodes.filter(n => n.label === 'Position')];
